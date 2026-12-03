@@ -9,7 +9,7 @@ enum MapPerspective { threeD, twoD }
 
 enum WeatherWidgetPosition { topLeft, topRight, bottomLeft, bottomRight }
 
-enum AppearancePreset { minimal, neon, classic, custom }
+enum AppearancePreset { minimal, classic, custom }
 
 enum BatteryIconOrientation { horizontal, vertical }
 
@@ -75,10 +75,7 @@ class AppearanceSettings {
     this.pinSize = 100.0,
     this.routeColorIndex = -1,
     this.routeColorHex = '#00E5FF',
-    this.routeColorGlowHex = '#7FF3FF',
     this.routeWidth = 8.0,
-    this.routeGlowEnabled = true,
-    this.routeGlowIntensity = 0.8,
     this.routeLineStyle = RouteLineStyle.solid,
     this.avoidTolls = false,
     this.avoidTraffic = false,
@@ -196,10 +193,7 @@ class AppearanceSettings {
 
   final int routeColorIndex;
   final String routeColorHex;
-  final String routeColorGlowHex;
   final double routeWidth;
-  final bool routeGlowEnabled;
-  final double routeGlowIntensity;
   final RouteLineStyle routeLineStyle;
   final bool avoidTolls;
   final bool avoidTraffic;
@@ -366,10 +360,7 @@ class AppearanceSettings {
     double? pinSize,
     int? routeColorIndex,
     String? routeColorHex,
-    String? routeColorGlowHex,
     double? routeWidth,
-    bool? routeGlowEnabled,
-    double? routeGlowIntensity,
     RouteLineStyle? routeLineStyle,
     bool? avoidTolls,
     bool? avoidTraffic,
@@ -484,10 +475,7 @@ class AppearanceSettings {
       pinSize: pinSize ?? this.pinSize,
       routeColorIndex: routeColorIndex ?? this.routeColorIndex,
       routeColorHex: routeColorHex ?? this.routeColorHex,
-      routeColorGlowHex: routeColorGlowHex ?? this.routeColorGlowHex,
       routeWidth: routeWidth ?? this.routeWidth,
-      routeGlowEnabled: routeGlowEnabled ?? this.routeGlowEnabled,
-      routeGlowIntensity: routeGlowIntensity ?? this.routeGlowIntensity,
       routeLineStyle: routeLineStyle ?? this.routeLineStyle,
       avoidTolls: avoidTolls ?? this.avoidTolls,
       avoidTraffic: avoidTraffic ?? this.avoidTraffic,
@@ -633,10 +621,7 @@ class AppearanceSettings {
         'pinSize': pinSize,
         'routeColorIndex': routeColorIndex,
         'routeColorHex': routeColorHex,
-        'routeColorGlowHex': routeColorGlowHex,
         'routeWidth': routeWidth,
-        'routeGlowEnabled': routeGlowEnabled,
-        'routeGlowIntensity': routeGlowIntensity,
         'routeLineStyle': routeLineStyle.name,
         'avoidTolls': avoidTolls,
         'avoidTraffic': avoidTraffic,
@@ -789,13 +774,7 @@ class AppearanceSettings {
           .toDouble(),
       routeColorIndex: intOr(json['routeColorIndex'], fallback.routeColorIndex),
       routeColorHex: json['routeColorHex'] as String? ?? fallback.routeColorHex,
-      routeColorGlowHex:
-          json['routeColorGlowHex'] as String? ?? fallback.routeColorGlowHex,
       routeWidth: numOr(json['routeWidth'], fallback.routeWidth),
-      routeGlowEnabled:
-          json['routeGlowEnabled'] as bool? ?? fallback.routeGlowEnabled,
-      routeGlowIntensity:
-          numOr(json['routeGlowIntensity'], fallback.routeGlowIntensity),
       routeLineStyle: enumOr(RouteLineStyle.values, json['routeLineStyle'],
           fallback.routeLineStyle),
       avoidTolls: json['avoidTolls'] as bool? ?? fallback.avoidTolls,
@@ -1079,35 +1058,16 @@ class AppearancePresets {
           preset: AppearancePreset.minimal,
           routeColorIndex: -1,
           routeColorHex: '#2F6FD6',
-          routeColorGlowHex: '#2F6FD6',
-          routeGlowEnabled: false,
-          routeGlowIntensity: 0.0,
           routeLineStyle: RouteLineStyle.solid,
           pinColor: const Color(0xFF2F6FD6),
           pinShadowEnabled: false,
           pinSize: 90,
-        );
-      case AppearancePreset.neon:
-        return base.copyWith(
-          preset: AppearancePreset.neon,
-          routeColorIndex: -1,
-          routeColorHex: '#3FD0E0',
-          routeColorGlowHex: '#3FD0E0',
-          routeGlowEnabled: true,
-          routeGlowIntensity: 1.0,
-          routeLineStyle: RouteLineStyle.solid,
-          pinColor: const Color(0xFF3FD0E0),
-          pinShadowEnabled: true,
-          pinSize: 110,
         );
       case AppearancePreset.classic:
         return base.copyWith(
           preset: AppearancePreset.classic,
           routeColorIndex: -1,
           routeColorHex: '#8a3fd0',
-          routeColorGlowHex: '#9d4fe0',
-          routeGlowEnabled: true,
-          routeGlowIntensity: 0.8,
           routeLineStyle: RouteLineStyle.solid,
           pinColor: const Color(0xFF8A3FD0),
           pinShadowEnabled: true,
@@ -1121,14 +1081,10 @@ class AppearancePresets {
   static AppearancePreset detect(AppearanceSettings s) {
     for (final p in [
       AppearancePreset.minimal,
-      AppearancePreset.neon,
       AppearancePreset.classic,
     ]) {
       final applied = apply(s, p);
       if (applied.routeColorHex == s.routeColorHex &&
-          applied.routeColorGlowHex == s.routeColorGlowHex &&
-          applied.routeGlowEnabled == s.routeGlowEnabled &&
-          applied.routeGlowIntensity == s.routeGlowIntensity &&
           applied.routeLineStyle == s.routeLineStyle &&
           applied.pinColor.value == s.pinColor.value &&
           applied.pinShadowEnabled == s.pinShadowEnabled &&

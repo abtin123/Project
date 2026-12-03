@@ -19,8 +19,6 @@ class SettingsRepository {
   static const keyVehicleModelIndex = 'vehicle_model_index';
   static const keyRouteColor = 'route_color';
   static const keyRouteWidth = 'route_width';
-  static const keyRouteGlowEnabled = 'route_glow_enabled';
-  static const keyRouteGlowIntensity = 'route_glow_intensity';
   static const keyAppColor = 'app_color';
   static const keyMapDisplayMode = 'map_display_mode';
   static const keyOfflinePaletteLight = 'offline_palette_light';
@@ -46,7 +44,6 @@ class SettingsRepository {
   static const keyElementAlleyZoom = 'element_alley_zoom';
 
   static const keyRouteColorHex = 'route_color_hex';
-  static const keyRouteColorGlowHex = 'route_color_glow_hex';
 
   static const keyRoutingEngine = 'routing_engine';
 

@@ -1081,7 +1081,6 @@ class AppStrings {
     'جستجوی مکان یا آدرس…': 'legacy_d430467ce268',
     'جهتِ آیکون باتری': 'legacy_9b8a55abb6e7',
     'حالت آفلاین بعد از دانلود نقشه فعال می‌شود.': 'legacy_f7bff7bc93ac',
-    'حالت نئونی': 'legacy_9d633068e88e',
     'حالت نمایش': 'display_mode',
     'حذف': 'delete_short',
     'حذف بسته زبان': 'delete_language_package_title',
@@ -1119,7 +1118,6 @@ class AppStrings {
     'روشن': 'as_theme_light',
     'روشن / خاموش': 'legacy_588c0b5a5270',
     'روشن = عمودی، خاموش = افقی': 'legacy_e6289634a9c0',
-    'روشن‌کردن افکتِ نئونی برای مسیر': 'legacy_8d7098eef914',
     'سایه و درخشش فلش': 'legacy_79d93f81cef0',
     'سه‌بعدی': 'map_display_3d',
     'شب': 'as_night',
@@ -1463,7 +1461,6 @@ class AppStrings {
       'نقشه «\${entry.title}» حذف شود؟': 'Delete the “\${entry.title}” map?',
       'ظاهر مسیر و گزینه‌های مسیریابی': 'Route appearance and routing options',
       'پیش‌نمایش مسیر': 'Route preview',
-      'روشن‌کردن افکتِ نئونی برای مسیر': 'Enable the neon effect for the route',
       'نمایش ترافیک لحظه‌ای': 'Show live traffic',
       'نمایش دوربین، خطرات و محدودیت‌ها':
           'Show cameras, hazards and restrictions',
@@ -1834,7 +1831,6 @@ class AppStrings {
       'Natural, offline voice (no street names)':
           'صدای طبیعی و آفلاین (بدون اعلام نام خیابان)',
       'Navigate': 'مسیریابی',
-      'Neon': 'نئون',
       'Night': 'شب',
       'No additional language pack has been published yet.':
           'فعلاً بستهٔ زبان دیگری برای دانلود منتشر نشده است.',
@@ -2325,7 +2321,6 @@ class AppStrings {
           'حالت روشن یا تیره برنامه را انتخاب کنید.',
       'حالت سه\u200cبعدی یا دوبعدی نقشه را انتخاب کنید.':
           'حالت سه\u200cبعدی یا دوبعدی نقشه را انتخاب کنید.',
-      'حالت نئونی': 'حالت نئونی',
       'حالت نمایش': 'حالت نمایش',
       'حالت نمایش نقشه': 'حالت نمایش نقشه',
       'حجم ویدیو': 'حجم ویدیو',
@@ -2465,8 +2460,6 @@ class AppStrings {
       'روشن': 'روشن',
       'روشن / خاموش': 'روشن / خاموش',
       'روشنایی نمایشگر': 'روشنایی نمایشگر',
-      'روشن\u200cکردن افکتِ نئونی برای مسیر':
-          'روشن\u200cکردن افکتِ نئونی برای مسیر',
       'روی نقشه نمایش داده می\u200cشود': 'روی نقشه نمایش داده می\u200cشود',
       'رویدادهای دانلود و رندر برای عیب\u200cیابی':
           'رویدادهای دانلود و رندر برای عیب\u200cیابی',
@@ -2654,7 +2647,6 @@ class AppStrings {
       'میزان شفافیت پس\u200cزمینه کارت': 'میزان شفافیت پس\u200cزمینه کارت',
       'میزان گردی گوشه\u200cهای کارت': 'میزان گردی گوشه\u200cهای کارت',
       'مینیمال': 'مینیمال',
-      'نئون': 'نئون',
       'نام': 'نام',
       'نام خانوادگی': 'نام خانوادگی',
       'نام خیابان / دستور مسیر': 'نام خیابان / دستور مسیر',
@@ -3140,7 +3132,6 @@ class AppStrings {
       'Natural, offline voice (no street names)':
           'Natural, offline voice (no street names)',
       'Navigate': 'Navigate',
-      'Neon': 'Neon',
       'Night': 'Night',
       'No additional language pack has been published yet.':
           'No additional language pack has been published yet.',
@@ -3630,7 +3621,6 @@ class AppStrings {
           'Choose light or dark mode for the app.',
       'حالت سه\u200cبعدی یا دوبعدی نقشه را انتخاب کنید.':
           'Choose between 3D or 2D map mode.',
-      'حالت نئونی': 'Neon mode',
       'حالت نمایش': 'Display Mode',
       'حالت نمایش نقشه': 'Map Display Mode',
       'حجم ویدیو': 'Video Size',
@@ -3767,7 +3757,6 @@ class AppStrings {
       'روشن': 'Light',
       'روشن / خاموش': 'On / Off',
       'روشنایی نمایشگر': 'Display Brightness',
-      'روشن\u200cکردن افکتِ نئونی برای مسیر': 'Enable neon effect for route',
       'روی نقشه نمایش داده می\u200cشود': 'Shown on the map',
       'رویدادهای دانلود و رندر برای عیب\u200cیابی':
           'Download and rendering events for diagnostics',
@@ -3958,7 +3947,6 @@ class AppStrings {
       'میزان شفافیت پس\u200cزمینه کارت': 'Card background opacity',
       'میزان گردی گوشه\u200cهای کارت': 'Card corner radius',
       'مینیمال': 'Minimal',
-      'نئون': 'Neon',
       'نام': 'Name',
       'نام خانوادگی': 'Last Name',
       'نام خیابان / دستور مسیر': 'Street name / route instruction',

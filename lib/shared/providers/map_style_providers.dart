@@ -129,17 +129,15 @@ final resolvedMapStyleProvider = FutureProvider<String>(
   (ref) async => ref.watch(currentMapStyleProvider),
 );
 
-const double kRouteNeonGlowIntensity = 0.7;
-
-const List<String> kNeonRouteColorHexes = [
-  '#00E5FF',
-  '#2D8CFF',
-  '#A855FF',
-  '#FF3DDB',
-  '#39FF88',
-  '#FFE600',
-  '#FF9500',
-  '#FF3B5C',
+const List<String> kRouteSwatchHexes = [
+  '#2F80ED',
+  '#8A3FD0',
+  '#2FA36B',
+  '#F2994A',
+  '#EB5757',
+  '#E0459A',
+  '#2FB8C4',
+  '#6B7280',
 ];
 
 const List<String> kRouteColorHexes = [

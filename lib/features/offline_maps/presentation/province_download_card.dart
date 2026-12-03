@@ -39,11 +39,13 @@ class CircularDownloadButton extends StatelessWidget {
     required this.progress,
     required this.icon,
     required this.onTap,
+    this.indeterminate = false,
     this.size = 52,
     this.color = kDlGreen,
   });
 
   final double progress;
+  final bool indeterminate;
   final IconData icon;
   final VoidCallback? onTap;
   final double size;
@@ -67,10 +69,16 @@ class CircularDownloadButton extends StatelessWidget {
         child: Stack(
           alignment: Alignment.center,
           children: [
-            CustomPaint(
-              size: Size.square(size),
-              painter: _RingPainter(progress: progress, color: color),
-            ),
+            if (indeterminate)
+              SizedBox.square(
+                dimension: size - 8,
+                child: CircularProgressIndicator(strokeWidth: 3, color: color),
+              )
+            else
+              CustomPaint(
+                size: Size.square(size),
+                painter: _RingPainter(progress: progress, color: color),
+              ),
             AppIcon(icon, color: Colors.white, size: size * .46),
           ],
         ),
@@ -153,8 +161,12 @@ class _ProvinceDownloadCardState extends ConsumerState<ProvinceDownloadCard> {
     final staged = installed && !updatable
         ? 0
         : (ref.watch(regionStagedBytesProvider(region)).valueOrNull ?? 0);
-    final total =
-        region.totalSizeBytes > 0 ? region.totalSizeBytes : (dl.total ?? 0);
+    final total = dl.downloading && (dl.total ?? 0) > 0
+        ? dl.total!
+        : (region.totalSizeBytes > 0 ? region.totalSizeBytes : (dl.total ?? 0));
+    final indeterminate = dl.downloading &&
+        (dl.phase == RegionDownloadPhase.building ||
+            dl.phase == RegionDownloadPhase.saving);
     final received = math.max(dl.received, staged);
     final progress = total > 0
         ? (received / total).clamp(0.0, 1.0).toDouble()
@@ -234,6 +246,7 @@ class _ProvinceDownloadCardState extends ConsumerState<ProvinceDownloadCard> {
               children: [
                 CircularDownloadButton(
                   progress: ringProgress,
+                  indeterminate: indeterminate,
                   icon: icon,
                   onTap: onTap,
                   color: dl.downloading || done ? kDlGreen : kDlViolet,

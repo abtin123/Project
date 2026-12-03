@@ -233,7 +233,6 @@ class OnlineMapView extends StatefulWidget {
     this.routeColor = const Color(0xFF2FE6C4),
     this.routeWidth = 7.0,
     this.routeLineStyle = 'solid',
-    this.routeGlowIntensity = 0.8,
     this.destination,
     this.onLongPress,
     this.onMapTap,
@@ -291,7 +290,6 @@ class OnlineMapView extends StatefulWidget {
 
   final String routeLineStyle;
 
-  final double routeGlowIntensity;
   final LatLng? destination;
   final ValueChanged<LatLng>? onLongPress;
   final void Function(LatLng, Map<String, dynamic>)? onMapTap;
@@ -776,7 +774,6 @@ class _OnlineMapViewState extends State<OnlineMapView> {
         oldWidget.routeColor != widget.routeColor ||
         oldWidget.routeWidth != widget.routeWidth ||
         oldWidget.routeLineStyle != widget.routeLineStyle ||
-        oldWidget.routeGlowIntensity != widget.routeGlowIntensity ||
         routeProgressChanged;
 
     if (oldWidget.locationFocusRequest != widget.locationFocusRequest) {
@@ -826,8 +823,7 @@ class _OnlineMapViewState extends State<OnlineMapView> {
         oldWidget.routeGeometry == widget.routeGeometry &&
         oldWidget.routeColor == widget.routeColor &&
         oldWidget.routeWidth == widget.routeWidth &&
-        oldWidget.routeLineStyle == widget.routeLineStyle &&
-        oldWidget.routeGlowIntensity == widget.routeGlowIntensity);
+        oldWidget.routeLineStyle == widget.routeLineStyle);
     _quietRouteLog = routesChanged && !structuralRouteChange;
     if (structuralRouteChange) {
       AbtinDebug.log('MAPVIEW',
@@ -1437,7 +1433,6 @@ class _OnlineMapViewState extends State<OnlineMapView> {
     _renderedProgressM = widget.routeProgressMeters;
     _lastProgressRefreshAt = DateTime.now();
     final quietLog = _quietRouteLog;
-    final glow = widget.routeGlowIntensity.clamp(0.0, 1.0).toDouble();
     final features = <Map<String, dynamic>>[];
     final ordered = _routeOverlays
         .where((r) => r.geometry.length >= 2)
@@ -1451,9 +1446,7 @@ class _OnlineMapViewState extends State<OnlineMapView> {
         'properties': <String, dynamic>{
           'kind': isTraveled ? 'traveled' : (isAlt ? 'alt' : 'route'),
           'color': _hexColor(route.color),
-          'hl': _hexColor(Color.lerp(route.color, Colors.white, 0.62)!),
           'width': route.width,
-          'glow': (isTraveled || isAlt) ? 0.0 : glow,
           'opacity': isTraveled ? 0.32 : route.color.a,
           'style': widget.routeLineStyle,
         },

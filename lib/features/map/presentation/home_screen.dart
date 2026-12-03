@@ -1010,7 +1010,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                           routeColor: resolvedRouteColor,
                           routeWidth: routeWidth,
                           routeLineStyle: markerAppearance.routeLineStyle.name,
-                          routeGlowIntensity: kRouteNeonGlowIntensity,
                           destination: destination?.point,
                           onMapTap: (point, properties) async {
                             final target = ref.read(searchAssignTargetProvider);
@@ -1046,6 +1045,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                 icon: Icons.route_rounded,
                                 colors: const [Colors.orange],
                               );
+                              return;
+                            }
+
+                            // اولین نقطه‌ای که روی نقشه انتخاب می‌شود همیشه مقصد نهایی است و
+                            // بدون پرسش، مسیریابی شروع می‌شود. فقط از نقطهٔ دوم به بعد
+                            // می‌پرسیم نقطه مقصد نهایی باشد یا میانی.
+                            if (selected == null && currentStops.isEmpty) {
+                              ref.read(selectedDestinationProvider.notifier).state =
+                                  SelectedDestination(point);
+                              _takeManualCameraControl();
                               return;
                             }
 
@@ -2192,31 +2201,143 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   }
 
   Future<String?> _askStopOrFinal({required bool hasDestination}) {
-    return showDialog<String>(
+    return showModalBottomSheet<String>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(AppStrings.literal('این نقطه چه باشد؟')),
-        content: Text(
-          AppStrings.literal(hasDestination
-              ? 'نقطه به‌عنوان مقصد نهایی ثبت شود یا مقصد میانی؟\n'
-                  'اگر «مقصد نهایی» را بزنید، مقصد فعلی به‌عنوان توقف میانی در مسیر می‌ماند.'
-              : 'این نقطه مقصد نهایی باشد یا مقصد میانی؟'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop('cancel'),
-            child: Text(AppStrings.literal('انصراف')),
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      barrierColor: Colors.black.withValues(alpha: 0.45),
+      builder: (ctx) {
+        final scheme = Theme.of(ctx).colorScheme;
+        final bottomInset = MediaQuery.viewPaddingOf(ctx).bottom;
+        Widget option({
+          required IconData icon,
+          required String title,
+          required String subtitle,
+          required String value,
+          required bool primary,
+        }) {
+          final fg = primary ? scheme.onPrimary : scheme.onSurface;
+          return Material(
+            color: primary
+                ? scheme.primary
+                : scheme.onSurface.withValues(alpha: 0.07),
+            borderRadius: BorderRadius.circular(20),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: () => Navigator.of(ctx).pop(value),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: fg.withValues(alpha: primary ? 0.18 : 0.10),
+                      ),
+                      child: Icon(icon, color: fg, size: 24),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            AppStrings.literal(title),
+                            style: TextStyle(
+                              color: fg,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 3),
+                          Text(
+                            AppStrings.literal(subtitle),
+                            style: TextStyle(
+                              color: fg.withValues(alpha: 0.72),
+                              fontSize: 12.5,
+                              height: 1.35,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        }
+
+        return Container(
+          margin: EdgeInsets.fromLTRB(10, 0, 10, 10 + bottomInset),
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
+          decoration: BoxDecoration(
+            color: Color.alphaBlend(
+              scheme.primary.withValues(alpha: 0.06),
+              scheme.surface,
+            ),
+            borderRadius: BorderRadius.circular(28),
+            border: Border.all(
+              color: scheme.onSurface.withValues(alpha: 0.08),
+            ),
           ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop('stop'),
-            child: Text(AppStrings.literal('مقصد میانی')),
+          child: SafeArea(
+            top: false,
+            bottom: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 38,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: scheme.onSurface.withValues(alpha: 0.25),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Text(
+                  AppStrings.literal('این نقطه چه باشد؟'),
+                  style: TextStyle(
+                    color: scheme.onSurface,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                option(
+                  icon: Icons.flag_rounded,
+                  title: 'مقصد نهایی',
+                  subtitle: hasDestination
+                      ? 'مقصد فعلی به توقف میانی تبدیل می‌شود'
+                      : 'مسیر تا این نقطه ساخته می‌شود',
+                  value: 'final',
+                  primary: true,
+                ),
+                const SizedBox(height: 10),
+                option(
+                  icon: Icons.add_location_alt_rounded,
+                  title: 'مقصد میانی',
+                  subtitle: 'مسیر از این نقطه عبور می‌کند',
+                  value: 'stop',
+                  primary: false,
+                ),
+                const SizedBox(height: 6),
+                TextButton(
+                  onPressed: () => Navigator.of(ctx).pop('cancel'),
+                  child: Text(AppStrings.literal('انصراف')),
+                ),
+              ],
+            ),
           ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop('final'),
-            child: Text(AppStrings.literal('مقصد نهایی')),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
 

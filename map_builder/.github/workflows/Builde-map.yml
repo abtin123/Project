@@ -2,7 +2,9 @@ name: ABM Map Builder
 
 on:
   schedule:
-    - cron: "0 3 * * 1"
+    # Monthly: 03:00 UTC on the 1st. The build job still checks whether the
+    # source map changed and skips download/build/publish when it did not.
+    - cron: "0 3 1 * *"
   workflow_dispatch:
     inputs:
       country:
@@ -57,7 +59,7 @@ jobs:
       - name: Validate repository and create matrix
         id: matrix
         env:
-          REQUESTED: ${{ github.event_name == 'schedule' && (vars.WEEKLY_COUNTRIES || 'IR') || inputs.country }}
+          REQUESTED: ${{ github.event_name == 'schedule' && (vars.MONTHLY_COUNTRIES || vars.WEEKLY_COUNTRIES || 'IR') || inputs.country }}
           REQUESTED_REGIONS: ${{ github.event_name == 'workflow_dispatch' && inputs.regions || '' }}
         shell: bash
         run: |
@@ -650,7 +652,20 @@ jobs:
             echo "No country changed; manifest will be retained."
           fi
 
+      - name: Detect whether any map changed
+        id: chg
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "$(find frags -type f -name manifest.json | wc -l)" -gt 0 ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No map changed this run; nothing will be published." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
       - name: Download all newly built ABM artifacts
+        if: steps.chg.outputs.changed == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -662,6 +677,7 @@ jobs:
           find incoming -type f -printf '%p %s bytes\n' | sort || true
 
       - name: Assemble final manifest
+        if: steps.chg.outputs.changed == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -684,6 +700,7 @@ jobs:
           test -s final/manifest.json
 
       - name: Validate final manifest
+        if: steps.chg.outputs.changed == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -693,6 +710,7 @@ jobs:
             --previous-manifest prev/manifest.json
 
       - name: Ensure release exists
+        if: steps.chg.outputs.changed == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -708,6 +726,7 @@ jobs:
       # a glob such as incoming/**/*.abm is not reliable unless globstar is
       # enabled. Use find instead, and include split/patch assets too.
       - name: Publish new/changed ABM assets
+        if: steps.chg.outputs.changed == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -765,6 +784,7 @@ jobs:
       # Manifest is uploaded LAST so clients never see a new manifest
       # pointing to assets that have not yet been uploaded.
       - name: Publish final manifest last
+        if: steps.chg.outputs.changed == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -772,6 +792,7 @@ jobs:
           gh release upload "$RELEASE_TAG" final/manifest.json --clobber
 
       - name: Remove stale release assets
+        if: steps.chg.outputs.changed == 'true'
         shell: bash
         run: |
           set -euo pipefail
@@ -784,6 +805,7 @@ jobs:
           fi
 
       - name: Release summary
+        if: steps.chg.outputs.changed == 'true'
         shell: bash
         run: |
           {

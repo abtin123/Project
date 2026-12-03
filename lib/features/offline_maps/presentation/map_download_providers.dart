@@ -68,11 +68,19 @@ class RegionDownloadController extends StateNotifier<RegionDownloadState> {
     if (state.downloading) return;
     _cancelled = false;
     _paused = false;
+    // کنترلر autoDispose است؛ بعد از توقف/بستن صفحه state صفر می‌شود و دانلود
+    // «از نو» به نظر می‌رسید. مقدار واقعی فایل‌های نیمه‌کاره را از دیسک می‌خوانیم.
+    var resumedBytes = state.received;
+    if (resumedBytes <= 0 && !_region.isBundledAsset) {
+      resumedBytes = await _ref
+          .read(abmMapServiceProvider)
+          .stagedBytes(id: _region.id, version: _region.version);
+    }
     state = RegionDownloadState(
       downloading: true,
       phase: RegionDownloadPhase.downloading,
-      received: state.received,
-      total: state.total,
+      received: resumedBytes,
+      total: _region.totalSizeBytes > 0 ? _region.totalSizeBytes : state.total,
     );
     _keepAliveLink ??= _ref.keepAlive();
     final service = _ref.read(abmMapServiceProvider);
@@ -82,11 +90,20 @@ class RegionDownloadController extends StateNotifier<RegionDownloadState> {
     try {
       final onProgress = (AbmDownloadProgress p) {
         if (_cancelled || !mounted) return;
+        if (p.stage != AbmDownloadStage.download) {
+          // بررسی هش / اعمال پچ: پیشرفت بایتی ندارد؛ نوار نامعین نشان داده شود.
+          state = state.copyWith(phase: RegionDownloadPhase.building);
+          return;
+        }
         state = state.copyWith(
+          phase: RegionDownloadPhase.downloading,
           received: p.received,
-          total: activeRegion.totalSizeBytes > 0
-              ? activeRegion.totalSizeBytes
-              : p.total,
+          // در آپدیت با پچ، کل = حجم پچ است نه حجم کل نقشه.
+          total: p.isPatch
+              ? p.total
+              : (activeRegion.totalSizeBytes > 0
+                  ? activeRegion.totalSizeBytes
+                  : p.total),
         );
       };
       Future<void> downloadRegionFor(MapRegion region) async {

@@ -7,7 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_colors.dart';
 import '../../../shared/providers/map_style_providers.dart'
-    show kNeonRouteColorHexes, kRouteNeonGlowIntensity;
+    show kRouteSwatchHexes;
 import '../../../shared/widgets/bottom_nav.dart';
 import '../../../shared/widgets/page_header.dart';
 import 'appearance/shared_widgets.dart';
@@ -16,9 +16,6 @@ import 'package:abtin_maps/shared/widgets/app_icon.dart';
 
 String _toHex(Color c) =>
     '#${c.value.toRadixString(16).padLeft(8, '0').substring(2)}';
-
-Color _lighten(Color c, double amount) =>
-    Color.lerp(c, Colors.white, amount) ?? c;
 
 class RouteSettingsScreen extends ConsumerWidget {
   const RouteSettingsScreen({super.key});
@@ -333,8 +330,6 @@ class _RoutePreviewCard extends ConsumerWidget {
                       dest: destF,
                       strokeWidth: appearance.routeWidth,
                       lineStyle: appearance.routeLineStyle,
-                      glowEnabled: true,
-                      glowIntensity: kRouteNeonGlowIntensity,
                     ),
                   ),
                 ),
@@ -469,16 +464,12 @@ class _RoutePathPainter extends CustomPainter {
     required this.dest,
     this.strokeWidth = 3.4,
     this.lineStyle = RouteLineStyle.solid,
-    this.glowEnabled = true,
-    this.glowIntensity = 0.4,
   });
   final Color color;
   final Offset origin;
   final Offset dest;
   final double strokeWidth;
   final RouteLineStyle lineStyle;
-  final bool glowEnabled;
-  final double glowIntensity;
 
   double get _previewStrokeWidth => (strokeWidth * 0.42).clamp(1.6, 7.0);
 
@@ -548,18 +539,6 @@ class _RoutePathPainter extends CustomPainter {
     path.lineTo(bends.last.dx, bends.last.dy);
 
     final w = _previewStrokeWidth;
-    if (glowEnabled && glowIntensity > 0) {
-      Paint glowPaint(double width, double blur, double opacity) => Paint()
-        ..color = color.withOpacity((opacity * glowIntensity).clamp(0.0, 1.0))
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = width
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round
-        ..maskFilter = MaskFilter.blur(BlurStyle.normal, blur);
-      _drawStyledPath(canvas, path, glowPaint(w * 3.0, w * 1.6, 0.30));
-      _drawStyledPath(canvas, path, glowPaint(w * 1.7, w * 0.6, 0.65));
-    }
-
     final line = Paint()
       ..color = color
       ..style = PaintingStyle.stroke
@@ -567,16 +546,6 @@ class _RoutePathPainter extends CustomPainter {
       ..strokeCap = StrokeCap.round
       ..strokeJoin = StrokeJoin.round;
     _drawStyledPath(canvas, path, line);
-
-    if (glowEnabled && glowIntensity > 0 && lineStyle == RouteLineStyle.solid) {
-      final hl = Paint()
-        ..color = Color.lerp(color, Colors.white, 0.62)!.withOpacity(0.9)
-        ..style = PaintingStyle.stroke
-        ..strokeWidth = w * 0.34
-        ..strokeCap = StrokeCap.round
-        ..strokeJoin = StrokeJoin.round;
-      canvas.drawPath(path, hl);
-    }
 
     final dot = Paint()..color = Colors.white.withOpacity(0.85);
     for (final b in bends.sublist(1, bends.length - 1)) {
@@ -588,9 +557,7 @@ class _RoutePathPainter extends CustomPainter {
   bool shouldRepaint(covariant _RoutePathPainter oldDelegate) =>
       oldDelegate.color != color ||
       oldDelegate.strokeWidth != strokeWidth ||
-      oldDelegate.lineStyle != lineStyle ||
-      oldDelegate.glowEnabled != glowEnabled ||
-      oldDelegate.glowIntensity != glowIntensity;
+      oldDelegate.lineStyle != lineStyle;
 }
 
 
@@ -602,14 +569,13 @@ class _RouteStyleCard extends ConsumerWidget {
     final appearance = ref.watch(appearanceSettingsProvider);
     final notifier = ref.read(appearanceSettingsProvider.notifier);
     final currentHex = appearance.routeColorHex.toLowerCase();
-    final neonColors = [for (final h in kNeonRouteColorHexes) _hexToColor(h)];
+    final swatchColors = [for (final h in kRouteSwatchHexes) _hexToColor(h)];
     final isCustom =
-        !neonColors.any((c) => _toHex(c).toLowerCase() == currentHex);
+        !swatchColors.any((c) => _toHex(c).toLowerCase() == currentHex);
 
     Future<void> setColor(Color c) => notifier.update((s) => s.copyWith(
           routeColorIndex: -1,
           routeColorHex: _toHex(c),
-          routeColorGlowHex: _toHex(_lighten(c, 0.18)),
         ));
 
     const lineStyles = [
@@ -635,7 +601,7 @@ class _RouteStyleCard extends ConsumerWidget {
                 spacing: 10,
                 runSpacing: 10,
                 children: [
-                  for (final c in neonColors)
+                  for (final c in swatchColors)
                     AppColorSwatch(
                       color: c,
                       selected:

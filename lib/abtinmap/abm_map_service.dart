@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:flutter/services.dart' show rootBundle;
 
 import '../core/network/resumable_file_downloader.dart';
+import '../core/debug/abtin_debug.dart';
 import 'abm_logical_patch.dart';
 
 const String kAbmReleaseBase = String.fromEnvironment(
@@ -76,10 +77,23 @@ class AbmDownloadCancelled implements Exception {
   String toString() => 'دانلود توسط کاربر متوقف شد.';
 }
 
+enum AbmDownloadStage { download, verify, apply }
+
 class AbmDownloadProgress {
-  const AbmDownloadProgress(this.received, this.total);
+  const AbmDownloadProgress(
+    this.received,
+    this.total, {
+    this.isPatch = false,
+    this.stage = AbmDownloadStage.download,
+  });
   final int received;
   final int? total;
+
+  /// true when [total] is the size of an update patch, not the whole map.
+  final bool isPatch;
+
+  /// Non-download stages (hashing, applying a patch) have no byte progress.
+  final AbmDownloadStage stage;
   double? get fraction =>
       (total == null || total == 0) ? null : received / total!;
 }
@@ -365,6 +379,8 @@ class AbmMapService {
     final target = await localFile(name);
     
     if (!force && await target.exists()) {
+      onProgress?.call(const AbmDownloadProgress(0, null,
+          stage: AbmDownloadStage.verify));
       final sidecarVersion = await installedVersion(name);
       String? localSha;
       final logicalSha = await _logicalVersion(name);
@@ -386,9 +402,16 @@ class AbmMapService {
         
         return target;
       }
-      if (patch != null &&
-          patch.isUsable &&
-          localSha == patch.baseSha256) {
+      if (patch == null || !patch.isUsable) {
+        AbtinDebug.log('ABM',
+            'update $id: no patch in catalog -> full download');
+      } else if (localSha?.toLowerCase() != patch.baseSha256.toLowerCase()) {
+        // پچ فقط از «نسخهٔ قبلیِ همین انتشار» ساخته می‌شود؛ اگر یک انتشار رد
+        // شده باشد باید کل نقشه دانلود شود.
+        AbtinDebug.log('ABM',
+            'update $id: installed=$localSha base=${patch.baseSha256} '
+            '-> patch not applicable, full download');
+      } else {
         try {
           return await _downloadAndApplyPatch(
             id: id,
@@ -401,8 +424,15 @@ class AbmMapService {
           );
         } on AbmDownloadCancelled {
           rethrow;
+        } on AbmFormatException catch (error) {
+          // پچ ناسازگار/خراب است: تنها در این حالت سراغ دانلود کامل می‌رویم.
+          AbtinDebug.log('ABM', 'patch failed for $id ($error) -> full download');
         } catch (error) {
-          
+          // خطای شبکه (قطعی، timeout و...): بی‌صدا ۱۰۰ها مگابایت دانلود
+          // نکن؛ کاربر دوباره تلاش می‌کند و پچ ادامه پیدا می‌کند.
+          AbtinDebug.log('ABM', 'patch network error for $id: $error');
+          throw const AbmFormatException(
+              'اتصال هنگام به‌روزرسانی نقشه قطع شد؛ دوباره تلاش کنید.');
         }
       }
     }
@@ -606,7 +636,11 @@ class AbmMapService {
             return;
           }
           onProgress?.call(
-            AbmDownloadProgress(progress.receivedBytes, progress.totalBytes),
+            AbmDownloadProgress(
+              progress.receivedBytes,
+              progress.totalBytes,
+              isPatch: true,
+            ),
           );
         },
       );
@@ -617,6 +651,8 @@ class AbmMapService {
     }
 
     if (isCancelled?.call() ?? false) throw const AbmDownloadCancelled();
+    onProgress?.call(const AbmDownloadProgress(0, null,
+        stage: AbmDownloadStage.verify));
     if ((patch.sha256.isNotEmpty &&
             !await _matchesSha256(patchFile, patch.sha256)) ||
         (manifest.patchSha256.isNotEmpty &&
@@ -625,6 +661,8 @@ class AbmMapService {
       throw const AbmFormatException('هش فایل به‌روزرسانی نقشه نادرست است.');
     }
 
+    onProgress?.call(const AbmDownloadProgress(0, null,
+        stage: AbmDownloadStage.apply));
     final pending = await _applyChunkPatch(
       source: target,
       patchFile: patchFile,
@@ -684,7 +722,11 @@ class AbmMapService {
             return;
           }
           onProgress?.call(
-            AbmDownloadProgress(progress.receivedBytes, progress.totalBytes),
+            AbmDownloadProgress(
+              progress.receivedBytes,
+              progress.totalBytes,
+              isPatch: true,
+            ),
           );
         },
       );
@@ -694,6 +736,8 @@ class AbmMapService {
       throw AbmFormatException(error.message);
     }
     if (isCancelled?.call() ?? false) throw const AbmDownloadCancelled();
+    onProgress?.call(const AbmDownloadProgress(0, null,
+        stage: AbmDownloadStage.verify));
     if ((patch.sha256.isNotEmpty &&
             !await _matchesSha256(patchFile, patch.sha256)) ||
         (manifest.patchSha256.isNotEmpty &&
@@ -702,6 +746,8 @@ class AbmMapService {
       throw const AbmFormatException('هش فایل به‌روزرسانی نقشه نادرست است.');
     }
 
+    onProgress?.call(const AbmDownloadProgress(0, null,
+        stage: AbmDownloadStage.apply));
     final pending = File('${target.path}.update');
     await _deleteIfExists(pending);
     try {

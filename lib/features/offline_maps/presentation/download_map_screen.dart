@@ -638,8 +638,14 @@ class _RegionDownloadTile extends ConsumerWidget {
     final isActive = installed;
     final isEnglish = ref.watch(languageProvider) == 'en';
     final accent = AppColors.primaryAccent(context);
-    final totalBytes =
-        region.totalSizeBytes > 0 ? region.totalSizeBytes : (download.total ?? 0);
+    final totalBytes = download.downloading && (download.total ?? 0) > 0
+        ? download.total!
+        : (region.totalSizeBytes > 0
+            ? region.totalSizeBytes
+            : (download.total ?? 0));
+    final indeterminate = download.downloading &&
+        (download.phase == RegionDownloadPhase.building ||
+            download.phase == RegionDownloadPhase.saving);
     final staged = installed
         ? 0
         : (ref.watch(regionStagedBytesProvider(region)).valueOrNull ?? 0);
@@ -649,8 +655,8 @@ class _RegionDownloadTile extends ConsumerWidget {
     final progress = totalBytes > 0
         ? (receivedBytes / totalBytes).clamp(0.0, 1.0).toDouble()
         : download.fraction;
-    final showProgress =
-        (download.downloading || hasPartial) && progress != null;
+    final showProgress = (download.downloading || hasPartial) &&
+        (progress != null || indeterminate);
 
     String status;
     if (download.downloading) {
@@ -791,7 +797,18 @@ class _RegionDownloadTile extends ConsumerWidget {
                 ),
             ],
           ),
-          if (showProgress) ...[
+          if (showProgress && indeterminate) ...[
+            const SizedBox(height: 12),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(3),
+              child: LinearProgressIndicator(
+                minHeight: 5,
+                color: accent,
+                backgroundColor: AppColors.textMuted(context).withOpacity(.18),
+              ),
+            ),
+            const SizedBox(height: 6),
+          ] else if (showProgress) ...[
             const SizedBox(height: 8),
             SliderTheme(
               data: SliderTheme.of(context).copyWith(

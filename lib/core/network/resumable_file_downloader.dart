@@ -155,6 +155,25 @@ class ResumableFileDownloader {
         }
         if (response.statusCode == HttpStatus.requestedRangeNotSatisfiable) {
           await response.stream.drain<void>();
+          // 416 با «bytes */N» یعنی فایل نیمه‌کاره در واقع کامل است (مثلاً برنامه
+          // درست قبل از تغییر نام بسته شده). پاک کردنش یعنی دانلود از صفر.
+          final range = response.headers['content-range'] ?? '';
+          final total = int.tryParse(
+              RegExp(r'bytes\s+\*/(\d+)').firstMatch(range)?.group(1) ?? '');
+          if (total != null && total == existingBytes && existingBytes > 0) {
+            if (minimumBytes != null && existingBytes < minimumBytes) {
+              throw FileDownloadException(
+                'فایل دانلودشده کوچک‌تر از حد معتبر است ($existingBytes بایت).',
+              );
+            }
+            await _deleteIfExists(destination);
+            await part.rename(destination.path);
+            onProgress?.call(FileDownloadProgress(
+              receivedBytes: existingBytes,
+              totalBytes: existingBytes,
+            ));
+            return destination;
+          }
           await _deleteIfExists(part);
           existingBytes = 0;
           allowResume = false;

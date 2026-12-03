@@ -111,11 +111,6 @@ class AppearanceSettingsNotifier extends StateNotifier<AppearanceSettings> {
       s = s.copyWith(routeColorHex: routeHex);
       changed = true;
     }
-    final routeGlowHex = await v(SettingsRepository.keyRouteColorGlowHex);
-    if (routeGlowHex != null && routeGlowHex.isNotEmpty) {
-      s = s.copyWith(routeColorGlowHex: routeGlowHex);
-      changed = true;
-    }
     final routeWidth = await _repo.getDouble(
       SettingsRepository.keyRouteWidth,
       fallback: s.routeWidth,
@@ -124,18 +119,6 @@ class AppearanceSettingsNotifier extends StateNotifier<AppearanceSettings> {
       s = s.copyWith(routeWidth: routeWidth.clamp(4.0, 22.0).toDouble());
       changed = true;
     }
-    final glowEnabled = await _repo.getBool(
-      SettingsRepository.keyRouteGlowEnabled,
-      fallback: s.routeGlowEnabled,
-    );
-    s = s.copyWith(routeGlowEnabled: glowEnabled);
-    final glowIntensity = await _repo.getDouble(
-      SettingsRepository.keyRouteGlowIntensity,
-      fallback: s.routeGlowIntensity,
-    );
-    s = s.copyWith(
-      routeGlowIntensity: glowIntensity.clamp(0.0, 1.0).toDouble(),
-    );
 
     final weatherPos = await v(SettingsRepository.keyWeatherPosition);
     if (weatherPos != null) {
